@@ -71,42 +71,7 @@ class SortedMiddleware extends Collection
      */
     protected function priorityMapIndex($priorityMap, $middleware)
     {
-        foreach ($this->middlewareNames($middleware) as $name) {
-            $priorityIndex = array_search($name, $priorityMap);
-
-            if ($priorityIndex !== false) {
-                return $priorityIndex;
-            }
-        }
-    }
-
-    /**
-     * Resolve the middleware names to look for in the priority array.
-     *
-     * @param  string  $middleware
-     * @return \Generator
-     */
-    protected function middlewareNames($middleware)
-    {
-        $stripped = head(explode(':', $middleware));
-
-        yield $stripped;
-
-        $interfaces = @class_implements($stripped);
-
-        if ($interfaces !== false) {
-            foreach ($interfaces as $interface) {
-                yield $interface;
-            }
-        }
-
-        $parents = @class_parents($stripped);
-
-        if ($parents !== false) {
-            foreach ($parents as $parent) {
-                yield $parent;
-            }
-        }
+        return (new MiddlewarePriority($priorityMap))->indexOf($middleware);
     }
 
     /**

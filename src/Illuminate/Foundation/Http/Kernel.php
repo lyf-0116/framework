@@ -9,6 +9,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel as KernelContract;
 use Illuminate\Foundation\Events\Terminating;
 use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Routing\MiddlewarePriority;
 use Illuminate\Routing\Pipeline;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Carbon;
@@ -100,19 +101,7 @@ class Kernel implements KernelContract
      *
      * @var string[]
      */
-    protected $middlewarePriority = [
-        \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
-        \Illuminate\Cookie\Middleware\EncryptCookies::class,
-        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
-        \Illuminate\Session\Middleware\StartSession::class,
-        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-        \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-        \Illuminate\Routing\Middleware\ThrottleRequests::class,
-        \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
-        \Illuminate\Contracts\Session\Middleware\AuthenticatesSessions::class,
-        \Illuminate\Routing\Middleware\SubstituteBindings::class,
-        \Illuminate\Auth\Middleware\Authorize::class,
-    ];
+    protected $middlewarePriority = MiddlewarePriority::DEFAULT;
 
     /**
      * Create a new HTTP kernel instance.
@@ -482,19 +471,8 @@ class Kernel implements KernelContract
     protected function addToMiddlewarePriorityRelative($existing, $middleware, $after = true)
     {
         if (! in_array($middleware, $this->middlewarePriority)) {
-            $index = null;
-
-            foreach ((array) $existing as $existingMiddleware) {
-                if (in_array($existingMiddleware, $this->middlewarePriority)) {
-                    $middlewareIndex = array_search($existingMiddleware, $this->middlewarePriority);
-
-                    if ($after && (is_null($index) || $middlewareIndex >= $index)) {
-                        $index = $middlewareIndex + 1;
-                    } elseif ($after === false && (is_null($index) || $middlewareIndex < $index)) {
-                        $index = $middlewareIndex;
-                    }
-                }
-            }
+            $index = (new MiddlewarePriority($this->middlewarePriority))
+                ->relativeIndex($existing, $after);
 
             if (is_null($index) || $index === count($this->middlewarePriority)) {
                 $this->middlewarePriority[] = $middleware;

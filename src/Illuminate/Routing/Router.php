@@ -98,7 +98,7 @@ class Router implements BindingRegistrar, RegistrarContract
      *
      * @var array
      */
-    public $middlewarePriority = [];
+    public $middlewarePriority = MiddlewarePriority::DEFAULT;
 
     /**
      * The registered route value binders.
@@ -1439,7 +1439,13 @@ class Router implements BindingRegistrar, RegistrarContract
         $result = [];
 
         foreach ($middleware as $value) {
-            $key = \is_object($value) ? \spl_object_id($value) : $value;
+            if (is_string($value)) {
+                [$name, $parameters] = MiddlewareNameResolver::parse($value);
+
+                $key = MiddlewareNameResolver::format($name, $parameters);
+            } else {
+                $key = \is_object($value) ? \spl_object_id($value) : $value;
+            }
 
             if (! isset($seen[$key])) {
                 $seen[$key] = true;

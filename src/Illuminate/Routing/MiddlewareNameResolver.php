@@ -9,6 +9,37 @@ use Throwable;
 class MiddlewareNameResolver
 {
     /**
+     * Split a middleware string into its name and its raw parameters.
+     *
+     * An empty parameter segment (for example, the trailing colon in
+     * "middleware:") is normalized to null so that parameter-less middleware
+     * is represented consistently regardless of how it was written.
+     *
+     * @param  string  $middleware
+     * @return array{0: string, 1: string|null}
+     */
+    public static function parse(string $middleware): array
+    {
+        [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, null);
+
+        return [$name, $parameters === '' ? null : $parameters];
+    }
+
+    /**
+     * Build a middleware string from its name and optional parameters.
+     *
+     * @param  string  $name
+     * @param  string|null  $parameters
+     * @return string
+     */
+    public static function format(string $name, ?string $parameters): string
+    {
+        return $parameters === null || $parameters === ''
+            ? $name
+            : $name.':'.$parameters;
+    }
+
+    /**
      * Resolve the middleware name to a class name(s) preserving passed parameters.
      *
      * @param  \Closure|string  $name
@@ -39,9 +70,9 @@ class MiddlewareNameResolver
         // Finally, when the middleware is simply a string mapped to a class name the
         // middleware name will get parsed into the full class name and parameters
         // which may be run using the Pipeline which accepts this string format.
-        [$name, $parameters] = array_pad(explode(':', $name, 2), 2, null);
+        [$name, $parameters] = static::parse($name);
 
-        return ($map[$name] ?? $name).(! is_null($parameters) ? ':'.$parameters : '');
+        return static::format($map[$name] ?? $name, $parameters);
     }
 
     /**
@@ -74,9 +105,7 @@ class MiddlewareNameResolver
                 continue;
             }
 
-            [$middleware, $parameters] = array_pad(
-                explode(':', $middleware, 2), 2, null
-            );
+            [$middleware, $parameters] = static::parse($middleware);
 
             // If this middleware is actually a route middleware, we will extract the full
             // class name out of the middleware list now. Then we'll add the parameters
@@ -85,7 +114,7 @@ class MiddlewareNameResolver
                 $middleware = $map[$middleware];
             }
 
-            $results[] = $middleware.($parameters ? ':'.$parameters : '');
+            $results[] = static::format($middleware, $parameters);
         }
 
         return $results;

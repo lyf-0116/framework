@@ -998,6 +998,8 @@ class Route
     {
         $this->action = $action;
 
+        $this->computedMiddleware = null;
+
         if (isset($this->action['domain'])) {
             $this->domain($this->action['domain']);
         }
@@ -1087,6 +1089,8 @@ class Route
         $this->action['middleware'] = array_merge(
             (array) ($this->action['middleware'] ?? []), $middleware
         );
+
+        $this->computedMiddleware = null;
 
         return $this;
     }
